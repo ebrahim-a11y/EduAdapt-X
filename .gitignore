@@ -1,0 +1,49 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+
+# Environment Variables & Secrets
+.env
+.env.local
+
+# SQLite Databases
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Large Datasets & Raw Data (preserve locally, do not commit large CSVs)
+data/raw/*.csv
+data/raw/*.zip
+data/processed/*.npy
+data/processed/*.npz
+data/processed/*.pkl
+data/processed/*.csv
+data/processed/*.parquet
+
+# Trained Model Artifacts
+models/saved/*.h5
+models/saved/*.keras
+models/saved/*.pkl
+models/saved/*.joblib
+
+# Jupyter Notebook Checkpoints
+.ipynb_checkpoints/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Test & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
