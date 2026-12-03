@@ -1,8 +1,8 @@
 # EduAdapt-X — Project Progress Report
 
 ## Current Status
-- **Active Phase:** Phase 1 — Workspace Inspection and Project Foundation (Blocked on VC++ Redistributable for TensorFlow)
-- **Next Phase:** Phase 2 — Data Preprocessing and Exploration (after Phase 1 `pytest` passes 4/4)
+- **Active Phase:** Phase 2 — Data Preprocessing and Exploration (Completed)
+- **Next Phase:** Phase 3 — Baseline and DKT (requires `Microsoft.VCRedist.2015+.x64` installed for TensorFlow DKT training)
 
 ---
 
@@ -59,3 +59,38 @@
 - **Python was not pre-installed:** Installed Python 3.11.9 (user scope, without AllUsers launcher) via `winget` so TensorFlow 2.17.1 and all scientific packages work cleanly.
 - **CSV Encoding:** The raw ASSISTments CSV uses `latin-1` encoding rather than `utf-8`; `inspect_dataset.py` handles this with a fallback.
 - **Low Free RAM at Inspection Time:** ~544 MB free physical memory out of ~6.93 GB usable; we will keep batch sizes (`32`) and sequence lengths (`50`) small and avoid holding duplicate DataFrames in memory during Phase 2+.
+
+---
+
+## Phase 2: Data Preprocessing and Exploration
+
+### 1. Implemented Pipeline
+- **`src/data/preprocess.py`:**
+  - `load_raw_dataset`: `utf-8` / `latin-1` fallback, drops `Unnamed: 0`.
+  - `analyze_missing_and_duplicates`: audits raw nulls and duplicate rows (0 exact duplicates, 0 key duplicates).
+  - `clean_interactions`: drops rows missing required fields (`user_id`, `order_id`, `problem_id`, `skill_id`, `correct`), enforces binary `{0,1}` correctness, sorts chronologically per student by `order_id`, and filters students with `< 2` interactions.
+  - `split_students`: student-level 70% / 15% / 15% split (`seed=42`).
+  - `build_vocabularies`: fits `skill_to_idx` (`1..149`, `0` reserved for `<PAD_OR_UNK>`) on training split only.
+  - `add_causal_features`: computes strictly causal `prior_attempts`, `prior_correct_rate`, `prior_skill_attempts`, and `prior_skill_correct_rate` using only past interactions (`t' < t`).
+  - `build_sequences`: slices student histories into padded next-step prediction windows (`MAX_SEQ_LEN=50`).
+  - `verify_no_leakage`: asserts zero student overlap across splits and monotonic `order_id` per student.
+- **`src/data/eda.py`:** generates 4 exploratory plots in `reports/figures/` and `reports/dataset_report.md`.
+
+### 2. Processed Dataset Summary (Actual Output)
+- **Cleaned Rows:** 282,969 (from 346,860 raw rows)
+- **Unique Students:** 4,027 | **Unique Skill Tags:** 149 | **Unique Questions (`problem_id`):** 17,748
+- **Train:** 2,819 students | 201,799 interactions | 65.72% correct | 5,770 sequences | 198,980 valid targets | 0 unseen skills
+- **Val:** 604 students | 44,791 interactions | 66.80% correct | 1,262 sequences | 44,187 valid targets | 0 unseen skills
+- **Test:** 604 students | 36,379 interactions | 65.24% correct | 1,108 sequences | 35,775 valid targets | 0 unseen skills
+- **Leakage Checks:** All 6 checks (`disjoint_train_val`, `disjoint_train_test`, `disjoint_val_test`, `chronological_train`, `chronological_val`, `chronological_test`) = `True`
+
+### 3. Files Created
+- `src/data/preprocess.py`
+- `src/data/eda.py`
+- `tests/test_preprocessing.py`
+- `data/processed/{train,val,test}_interactions.csv`, `data/processed/sequences_{train,val,test}.npz`, `data/processed/metadata.json`
+- `reports/dataset_report.md` and `reports/figures/eda_*.png` (4 figures)
+
+### 4. Test Results & Known Problems
+- **`pytest tests/test_preprocessing.py -v`:** **5 passed** (`1.52s`).
+- **`pytest tests/test_environment.py -v`:** **3 passed, 1 failed** (`test_essential_packages_importable` still fails on `tensorflow` due to missing `msvcp140_1.dll` — VC++ Redistributable not yet installed by Administrator).
