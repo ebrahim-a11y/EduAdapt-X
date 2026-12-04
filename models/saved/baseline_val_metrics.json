@@ -1,0 +1,24 @@
+{
+  "best_C": 1.0,
+  "best_val_roc_auc": 0.7353111956982661,
+  "train_samples": 198980,
+  "val_samples": 44187,
+  "tuning_results": [
+    {
+      "C": 0.1,
+      "val_roc_auc": 0.7349892122910311,
+      "val_log_loss": 0.5524993668937666
+    },
+    {
+      "C": 1.0,
+      "val_roc_auc": 0.7353111956982661,
+      "val_log_loss": 0.5523196254790217
+    },
+    {
+      "C": 10.0,
+      "val_roc_auc": 0.7352900165077799,
+      "val_log_loss": 0.5523250290433479
+    }
+  ],
+  "model_path": "F:\\6th semester\\ANN and DL\\EduAdapt-X\\models\\saved\\baseline_logreg.joblib"
+}

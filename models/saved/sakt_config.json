@@ -1,0 +1,14 @@
+{
+  "num_skills": 149,
+  "max_seq_len": 50,
+  "d_model": 64,
+  "num_heads": 4,
+  "dropout_rate": 0.2,
+  "learning_rate": 0.001,
+  "batch_size": 32,
+  "epochs_requested": 20,
+  "epochs_run": 20,
+  "best_val_loss": 0.3824350833892822,
+  "best_val_auc": 0.7406031489372253,
+  "model_path": "F:\\6th semester\\ANN and DL\\EduAdapt-X\\models\\saved\\sakt.keras"
+}

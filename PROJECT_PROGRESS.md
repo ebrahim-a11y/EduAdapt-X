@@ -1,8 +1,8 @@
 # EduAdapt-X — Project Progress Report
 
 ## Current Status
-- **Active Phase:** Phase 2 — Data Preprocessing and Exploration (Completed)
-- **Next Phase:** Phase 3 — Baseline and DKT (requires `Microsoft.VCRedist.2015+.x64` installed for TensorFlow DKT training)
+- **Active Phase:** Phase 4 — Self-Attentive Knowledge Tracing (SAKT) (Completed)
+- **Next Phase:** Phase 5 — Uncertainty, Calibration, and Explainability
 
 ---
 
@@ -94,3 +94,47 @@
 ### 4. Test Results & Known Problems
 - **`pytest tests/test_preprocessing.py -v`:** **5 passed** (`1.52s`).
 - **`pytest tests/test_environment.py -v`:** **3 passed, 1 failed** (`test_essential_packages_importable` still fails on `tensorflow` due to missing `msvcp140_1.dll` — VC++ Redistributable not yet installed by Administrator).
+
+---
+
+## Phase 3: Baseline and DKT
+
+### 1. Implemented Models & Modules
+- **Logistic Regression Baseline (`src/models/baseline.py`, `src/models/train_baseline.py`):**
+  - Uses pre-attempt causal features only (`skill_idx` one-hot encoded + `prior_attempts`, `prior_correct_rate`, `prior_skill_attempts`, `prior_skill_correct_rate`), avoiding target leakage.
+  - Tuned `C` (`0.1, 1.0, 10.0`) on the validation split (`44,187` samples); `C = 1.0` achieved best validation ROC-AUC (`0.7353`).
+  - Saved to `models/saved/baseline_logreg.joblib`.
+- **Deep Knowledge Tracing — DKT-LSTM (`src/models/dkt_model.py`, `src/models/train_dkt.py`):**
+  - Interaction encoding (`2 * 149 + 1 = 299` tokens, `0` = padding) -> `Embedding(64)` -> `LSTM(64, return_sequences=True, dropout=0.2)` -> `Dense(150, sigmoid)` -> `TargetSkillGather`.
+  - Trained with `Adam(lr=1e-3)`, `batch_size=32`, masked BCE via `sample_weight=mask`, and `EarlyStopping(patience=3)`.
+  - Stopped early at Epoch 13, restoring Epoch 10 weights (`best_val_loss = 0.3744`, `best_val_auc = 0.7548`).
+  - Saved to `models/saved/dkt_lstm.keras`.
+- **Evaluation & Visualizations (`src/models/evaluate.py`, `reports/model_evaluation.md`):**
+  - Evaluated both models on `35,775` valid next-step test targets:
+    - Logistic Regression: Accuracy `0.7132`, Precision `0.7317`, Recall `0.8876`, F1 `0.8021`, ROC-AUC `0.7240`, Log Loss `0.5684`.
+    - DKT-LSTM: Accuracy `0.7263`, Precision `0.7471`, Recall `0.8801`, F1 `0.8082`, ROC-AUC `0.7482`, Log Loss `0.5480`.
+  - Generated 5 evaluation plots in `reports/figures/` and `reports/test_metrics.json`.
+- **Inference (`src/inference/predict.py`):**
+  - Loads `dkt_lstm.keras` and `metadata.json`, handles cold-start histories, and predicts next-question correctness probability.
+
+### 2. Test Results
+- **`pytest -v` (Full Suite):** **14 passed** in `45.37s` (`tests/test_environment.py`: 4, `tests/test_preprocessing.py`: 5, `tests/test_models.py`: 5).
+
+---
+
+## Phase 4: Self-Attentive Knowledge Tracing (SAKT)
+
+### 1. Implemented Architecture & Leakage Prevention
+- **`src/models/sakt_model.py` & `src/models/train_sakt.py`:**
+  - **Q/K/V Alignment:** Queries ($Q$) use `ExerciseEmbedding(target_skills)` + `PositionalEmbedding`; Keys ($K$) and Values ($V$) use `InteractionEmbedding(interaction_tokens)` + `PositionalEmbedding`. Target correctness is never exposed to the model.
+  - **Causal & Padding Masking:** `CausalPaddingAttentionMask` combines a lower-triangular causal mask (`k <= t`) with a non-padding key mask (`interaction_tokens != 0`) and passes it to `MultiHeadAttention(num_heads=4, key_dim=16, dropout=0.2)`.
+  - **Training:** `Adam(lr=1e-3)`, `batch_size=32`, masked BCE via `sample_weight=mask`, `EarlyStopping(patience=3)`. Ran `20 / 20` epochs, restoring Epoch 17 (`best_val_loss = 0.3824`, `best_val_auc = 0.7406`). Saved to `models/saved/sakt.keras`.
+- **Evaluation (`src/models/evaluate_sakt.py`, `reports/sakt_evaluation.md`):**
+  - Held-out test set (`n = 35,775` valid targets): Accuracy `0.7174`, Precision `0.7323`, Recall `0.8960`, F1 `0.8060`, ROC-AUC `0.7324`, Log Loss `0.5613`.
+  - Generated 5 SAKT & 3-model comparison plots in `reports/figures/` and `reports/test_metrics_3models.json`.
+- **Inference (`src/inference/predict.py`):**
+  - Added `load_sakt_artifacts` and `predict_next_correctness_sakt` while preserving all DKT inference functions.
+- **AKT Status:** Not implemented in Phase 4 to prioritize a thoroughly verified SAKT implementation within CPU/RAM constraints; documented as future work.
+
+### 2. Test Results
+- **`pytest -v` (Full Suite):** **19 passed** in `41.40s` (`test_environment.py`: 4, `test_preprocessing.py`: 5, `test_models.py`: 5, `test_sakt.py`: 5).
