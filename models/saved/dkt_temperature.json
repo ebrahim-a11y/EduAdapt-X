@@ -1,0 +1,14 @@
+{
+  "temperature": 0.9965003191323366,
+  "fitted_on": "validation_split_only",
+  "val_metrics_before": {
+    "log_loss": 0.5346038775782823,
+    "brier_score": 0.17849380709006035,
+    "ece": 0.010362026521741168
+  },
+  "val_metrics_after": {
+    "log_loss": 0.5346025459464596,
+    "brier_score": 0.17849195537137247,
+    "ece": 0.010385662518756084
+  }
+}
