@@ -1,0 +1,77 @@
+{
+  "temperature": 0.9965003191323366,
+  "val_samples": 44187,
+  "test_samples": 35775,
+  "val_calibration_before": {
+    "log_loss": 0.5346038775782823,
+    "brier_score": 0.17849380709006035,
+    "ece": 0.010362026521741168
+  },
+  "val_calibration_after": {
+    "log_loss": 0.5346025459464596,
+    "brier_score": 0.17849195537137247,
+    "ece": 0.010385662518756084
+  },
+  "test_calibration_before": {
+    "log_loss": 0.5480168905052006,
+    "brier_score": 0.18393407660868338,
+    "ece": 0.011412395708091121
+  },
+  "test_calibration_after": {
+    "log_loss": 0.548043973958188,
+    "brier_score": 0.1839389894476535,
+    "ece": 0.011595994736573235
+  },
+  "mc_dropout": {
+    "n_passes": 30,
+    "n_test_targets": 35775,
+    "mean_std_prob": 0.020012805238366127,
+    "max_std_prob": 0.0923679769039154,
+    "mean_predictive_entropy": 0.5441930890083313,
+    "mean_mutual_information": 0.0012831740314140916
+  },
+  "ig_example": {
+    "sequence_index": 0,
+    "target_step": 15,
+    "prediction_actual": 0.7683578729629517,
+    "prediction_baseline": 0.5486068725585938,
+    "completeness_error": 1.1146068572998047e-05,
+    "top_5_contributions": [
+      {
+        "position": 15,
+        "skill_id": "312",
+        "skill_name": "Equation Solving More Than Two Steps",
+        "correct": 1,
+        "attribution": 0.09291353821754456
+      },
+      {
+        "position": 0,
+        "skill_id": "312",
+        "skill_name": "Equation Solving More Than Two Steps",
+        "correct": 0,
+        "attribution": -0.0425284281373024
+      },
+      {
+        "position": 10,
+        "skill_id": "101",
+        "skill_name": "Skill 101",
+        "correct": 1,
+        "attribution": 0.04120767489075661
+      },
+      {
+        "position": 14,
+        "skill_id": "312",
+        "skill_name": "Equation Solving More Than Two Steps",
+        "correct": 1,
+        "attribution": 0.0344335213303566
+      },
+      {
+        "position": 5,
+        "skill_id": "312",
+        "skill_name": "Equation Solving More Than Two Steps",
+        "correct": 0,
+        "attribution": -0.030595432966947556
+      }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 # EduAdapt-X — Project Progress Report
 
 ## Current Status
-- **Active Phase:** Phase 4 — Self-Attentive Knowledge Tracing (SAKT) (Completed)
-- **Next Phase:** Phase 5 — Uncertainty, Calibration, and Explainability
+- **Active Phase:** Phase 5 — Uncertainty, Calibration, and Explainability (Completed)
+- **Next Phase:** Phase 6 — Adaptive Recommendation Engine and Practice Module
 
 ---
 
@@ -138,3 +138,16 @@
 
 ### 2. Test Results
 - **`pytest -v` (Full Suite):** **19 passed** in `41.40s` (`test_environment.py`: 4, `test_preprocessing.py`: 5, `test_models.py`: 5, `test_sakt.py`: 5).
+
+---
+
+## Phase 5: Uncertainty, Calibration, and Explainability
+
+### 1. Implemented Modules
+- **Monte Carlo Dropout (`src/uncertainty/mc_dropout.py`):** 30 stochastic forward passes (`training=True`, weights unchanged) computing mean probability, std. dev., predictive entropy, mean entropy, and mutual information.
+- **Temperature Scaling (`src/uncertainty/calibration.py`):** Scalar temperature fitted on validation logits only (`T = 0.9965`, saved to `models/saved/dkt_temperature.json`) with Log Loss, Brier Score, and ECE.
+- **Integrated Gradients (`src/explainability/integrated_gradients.py`):** 50-step trapezoidal integration w.r.t. continuous `interaction_embedding` vectors with zero-embedding baseline, padding masking, and completeness verification.
+- **Inference & Evaluation (`src/inference/predict.py`, `src/uncertainty/evaluate_phase5.py`):** Added `predict_dkt_with_uncertainty_and_explanation` and generated 4 Phase 5 plots + `reports/phase5_metrics.json` + `reports/phase5_uncertainty_calibration_explainability.md`.
+
+### 2. Test Results
+- **`pytest tests/test_phase5.py -v`:** **7 passed** (including input validation, boundary warnings, and validation-only fitting checks; full suite **26/26**).
