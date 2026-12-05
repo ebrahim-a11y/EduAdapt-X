@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Practice Feedback — EduAdapt-X{% endblock %}
+{% block content %}
+<div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0">
+            {% if result.is_correct %}
+                <span class="text-success">Correct!</span>
+            {% else %}
+                <span class="text-danger">Not Quite Right</span>
+            {% endif %}
+        </h1>
+        <span class="badge bg-primary">{{ question.skill_name }} ({{ question.difficulty|capitalize }})</span>
+    </div>
+
+    <p class="mb-2"><strong>Question:</strong> {{ question.question_text }}</p>
+    <p class="mb-2"><strong>Your Answer:</strong> {{ result.attempt.submitted_answer }}</p>
+    <p class="mb-3"><strong>Correct Answer:</strong> {{ result.correct_answer }}</p>
+
+    <div class="alert alert-info mb-4">
+        <strong>Explanation:</strong> {{ result.question_explanation }}
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('practice.start_practice') }}" class="btn btn-primary">Next Recommended Question</a>
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h2 class="h6 mb-2">Updated Progress Summary</h2>
+    <p class="mb-0 text-muted">
+        Total Attempts: <strong>{{ analytics.total_attempts }}</strong> |
+        Correct: <strong>{{ analytics.correct_count }}</strong> |
+        Accuracy: <strong>{% if analytics.accuracy_pct is not none %}{{ analytics.accuracy_pct }}%{% else %}N/A{% endif %}</strong>
+    </p>
+</div>
+{% endblock %}

@@ -61,3 +61,25 @@ pytest
 
 Place the ASSISTments 2009–2010 Skill Builder (Corrected, Collapsed Version) CSV at:
 `data/raw/skill_builder_data_corrected_collapsed.csv`
+
+## Running the Web Application (Phase 7)
+
+1. Activate the virtual environment and copy `.env.example` to `.env`:
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   Copy-Item .env.example .env
+   ```
+2. Create a teacher account securely via CLI (no default hardcoded password):
+   ```powershell
+   $env:FLASK_APP = "app:create_app"
+   flask create-teacher --username prof_ada --email ada@example.com --name "Prof. Ada"
+   ```
+3. Register a student via `/register`, then assign the student to the teacher:
+   ```powershell
+   flask assign-student --teacher prof_ada --student <student_username>
+   ```
+4. Launch the Flask application:
+   ```powershell
+   .\.venv\Scripts\python.exe run.py
+   ```
+   Open `http://127.0.0.1:5000` in your browser.

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Adaptive Practice — EduAdapt-X{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Adaptive Practice</h1>
+    <form method="GET" action="{{ url_for('practice.start_practice') }}" class="d-flex gap-2">
+        <select name="skill_id" class="form-select form-select-sm">
+            <option value="">All Topics (Adaptive)</option>
+            {% for sk in skills %}
+                <option value="{{ sk.skill_id }}" {% if sk.skill_id == selected_skill_id %}selected{% endif %}>{{ sk.skill_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+    </form>
+</div>
+
+{% if recommendation.no_recommendation or not recommendation.question %}
+<div class="alert alert-warning">
+    <strong>No Question Available:</strong> {{ recommendation.explanation }}
+    <div class="mt-2">
+        <a href="{{ url_for('practice.start_practice') }}" class="btn btn-sm btn-primary">Try All Topics</a>
+        <a href="{{ url_for('student.dashboard') }}" class="btn btn-sm btn-outline-secondary">Dashboard</a>
+    </div>
+</div>
+{% else %}
+<div class="card p-4 mb-3">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge bg-primary">{{ recommendation.question.skill_name }}</span>
+        <span class="badge bg-secondary">Difficulty: {{ recommendation.question.difficulty|capitalize }}</span>
+        <span class="badge bg-light text-dark border">Source: Synthetic Demonstration</span>
+        {% if recommendation.is_repeat %}
+            <span class="badge bg-warning text-dark">Review Question</span>
+        {% endif %}
+    </div>
+
+    <div class="alert alert-light border small mb-4">
+        <strong>Why this question was recommended:</strong> {{ recommendation.explanation }}
+    </div>
+
+    <h2 class="h5 mb-4">{{ recommendation.question.question_text }}</h2>
+
+    <form method="POST" action="{{ url_for('practice.submit_answer') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="attempt_id" value="{{ attempt_id }}">
+        <input type="hidden" name="question_id" value="{{ recommendation.question.question_id }}">
+
+        <div class="d-grid gap-2 mb-4">
+            {% for opt in recommendation.question.options %}
+            <label class="card p-3 option-card border">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="radio" name="answer" value="{{ opt }}" required>
+                    <span class="form-check-label ms-2">{{ opt }}</span>
+                </div>
+            </label>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary px-4">Submit Answer</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — EduAdapt-X{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">Welcome, {{ current_user.full_name }}</h1>
+        <p class="text-muted mb-0">Track your real topic mastery and adaptive practice progress.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('practice.start_practice') }}" class="btn btn-primary">Start Adaptive Practice</a>
+        <a href="{{ url_for('student.insights') }}" class="btn btn-outline-secondary">AI Insights</a>
+    </div>
+</div>
+
+{% if analytics.cold_start %}
+<div class="alert alert-info">
+    <strong>Cold-Start Notice:</strong> You have not completed any practice questions yet. Start your first adaptive practice session to build your topic mastery profile and unlock DKT-LSTM predictions.
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="text-muted small">Total Attempts</div>
+            <div class="metric-value">{{ analytics.total_attempts }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="text-muted small">Correct Answers</div>
+            <div class="metric-value text-success">{{ analytics.correct_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="text-muted small">Incorrect Answers</div>
+            <div class="metric-value text-danger">{{ analytics.incorrect_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="text-muted small">Overall Accuracy</div>
+            <div class="metric-value">
+                {% if analytics.accuracy_pct is not none %}{{ analytics.accuracy_pct }}%{% else %}N/A{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card p-4 h-100">
+            <h2 class="h5 mb-3">Skill-Wise Mastery (Beta-Binomial Estimator)</h2>
+            <canvas id="masteryChart" height="160"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h2 class="h5 mb-3">Topic Status &amp; Practice Links</h2>
+            <div class="list-group list-group-flush">
+                {% for sk in analytics.skills_ranked %}
+                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <div class="fw-semibold">{{ sk.skill_name }}</div>
+                        <small class="text-muted">Mastery: {{ (sk.mastery * 100)|round(1) }}% ({{ sk.attempts }} attempts)</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge {% if sk.status == 'weak' %}bg-danger{% elif sk.status == 'mastered' %}bg-success{% elif sk.status == 'developing' %}bg-primary{% else %}bg-secondary{% endif %}">
+                            {{ sk.status.replace('_', ' ') }}
+                        </span>
+                        <a href="{{ url_for('practice.start_practice', skill_id=sk.skill_id) }}" class="btn btn-sm btn-outline-primary">Practice</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h2 class="h5 mb-3">Recent Practice Activity</h2>
+    {% if analytics.recent_attempts %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Question</th>
+                    <th>Skill</th>
+                    <th>Difficulty</th>
+                    <th>Result</th>
+                    <th>Timestamp (UTC)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for att in analytics.recent_attempts %}
+                <tr>
+                    <td><code>{{ att.question_id }}</code></td>
+                    <td>{{ att.skill_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ att.difficulty }}</span></td>
+                    <td>
+                        {% if att.correct == 1 %}
+                            <span class="badge bg-success">Correct</span>
+                        {% else %}
+                            <span class="badge bg-danger">Incorrect</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ att.timestamp[:19] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No practice attempts recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels = {{ analytics.skills_ranked | map(attribute='skill_name') | list | tojson }};
+const values = {{ analytics.skills_ranked | map(attribute='mastery') | list | tojson }}.map(v => +(v * 100).toFixed(1));
+const ctx = document.getElementById('masteryChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Estimated Mastery (%)',
+                data: values,
+                backgroundColor: '#0d6efd',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            scales: { y: { beginAtZero: true, max: 100 } },
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+</script>
+{% endblock %}

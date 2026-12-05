@@ -419,6 +419,7 @@ class AdaptiveRecommender:
         attempt_id: str,
         question_id: str,
         submitted_answer: str,
+        record_next_recommendation: bool = True,
     ) -> dict[str, Any]:
         """Validate, grade, persist an attempt, update mastery, and return next recommendation."""
         q = self.question_bank.get_question(question_id)
@@ -447,7 +448,9 @@ class AdaptiveRecommender:
             cold_start=pre_pred["cold_start"],
         )
 
-        next_rec = self.recommend_next(student_id=student_id, record_history=True)
+        next_rec = self.recommend_next(
+            student_id=student_id, record_history=record_next_recommendation
+        )
 
         return {
             "attempt": recorded,

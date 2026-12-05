@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}AI Learning Insights — EduAdapt-X{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">AI Prediction, Uncertainty &amp; Explanation</h1>
+        <p class="text-muted mb-0">Powered by DKT-LSTM, Temperature Scaling, Monte Carlo Dropout, and Integrated Gradients.</p>
+    </div>
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary">Back to Dashboard</a>
+</div>
+
+<form method="GET" action="{{ url_for('student.insights') }}" class="row g-2 mb-4">
+    <div class="col-md-5">
+        <select name="skill_id" class="form-select">
+            {% for sk in skills %}
+                <option value="{{ sk.skill_id }}" {% if sk.skill_id == selected_skill_id %}selected{% endif %}>{{ sk.skill_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Inspect Skill</button>
+    </div>
+</form>
+
+{% if insights.cold_start %}
+<div class="alert alert-info">
+    <strong>Cold-Start State:</strong> {{ insights.message }}
+</div>
+{% else %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="text-muted small">DKT-LSTM Predicted Probability ({{ 'Calibrated' if insights.is_calibrated else 'Uncalibrated' }})</div>
+            <div class="metric-value text-primary">{{ (insights.calibrated_probability * 100)|round(1) }}%</div>
+            <small class="text-muted">Chance of answering the next {{ insights.next_skill_name }} question correctly (distinct from Beta-Binomial mastery).</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="text-muted small">Prediction Variability (MC Dropout Std)</div>
+            <div class="metric-value">{{ (insights.uncertainty.mc_std_prob * 100)|round(2) }}%</div>
+            <small class="text-muted">Across {{ insights.uncertainty.n_passes }} stochastic forward passes.</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="text-muted small">Predictive Entropy</div>
+            <div class="metric-value">{{ insights.uncertainty.predictive_entropy }}</div>
+            <small class="text-muted">nats (lower means higher model confidence).</small>
+        </div>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h2 class="h5 mb-2">Top Historical Interactions Influencing This Prediction (Integrated Gradients)</h2>
+    <p class="text-muted small mb-3">{{ insights.explanation.note }} (Completeness error: {{ insights.explanation.completeness_error }})</p>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr>
+                    <th>Step</th>
+                    <th>Skill</th>
+                    <th>Outcome</th>
+                    <th>Attribution Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in insights.explanation.top_contributions %}
+                <tr>
+                    <td>#{{ item.position + 1 }}</td>
+                    <td>{{ item.skill_name }}</td>
+                    <td>{% if item.correct == 1 %}<span class="badge bg-success">Correct</span>{% else %}<span class="badge bg-danger">Incorrect</span>{% endif %}</td>
+                    <td>{{ item.attribution|round(4) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
