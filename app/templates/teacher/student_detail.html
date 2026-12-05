@@ -27,6 +27,9 @@
             <div class="text-muted small">DKT-LSTM Prediction (Priority Skill)</div>
             {% if insights.cold_start %}
                 <div class="metric-value text-muted">Cold Start</div>
+            {% elif insights.model_unavailable %}
+                <div class="metric-value text-warning">Unavailable</div>
+                <small class="text-muted">DKT-LSTM prediction unavailable.</small>
             {% else %}
                 <div class="metric-value text-primary">{{ (insights.calibrated_probability * 100)|round(1) }}%</div>
                 <small class="text-muted">MC Std: {{ (insights.uncertainty.mc_std_prob * 100)|round(2) }}% | Entropy: {{ insights.uncertainty.predictive_entropy }}</small>

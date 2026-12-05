@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 from src.config import Settings
 from src.inference.predict import load_dkt_artifacts, predict_next_correctness
@@ -106,6 +109,7 @@ class AdaptiveRecommender:
         temperature_path: Path | None = None,
         cooldown_steps: int = 3,
         difficulty_config: DifficultyConfig | None = None,
+        allow_missing_model: bool = False,
     ) -> None:
         self.question_bank = question_bank or QuestionBank()
         self.store = store or PracticeStore()
@@ -113,7 +117,11 @@ class AdaptiveRecommender:
         self.difficulty_config = difficulty_config or DifficultyConfig()
 
         if dkt_model is None or metadata is None:
-            self.dkt_model, self.metadata = load_dkt_artifacts()
+            if allow_missing_model:
+                self.dkt_model = dkt_model
+                self.metadata = metadata
+            else:
+                self.dkt_model, self.metadata = load_dkt_artifacts()
         else:
             self.dkt_model = dkt_model
             self.metadata = metadata
@@ -134,6 +142,7 @@ class AdaptiveRecommender:
         if len(history) == 0:
             return {
                 "cold_start": True,
+                "model_unavailable": self.dkt_model is None or self.metadata is None,
                 "raw_probability": None,
                 "calibrated_probability": None,
                 "effective_probability": None,
@@ -142,13 +151,41 @@ class AdaptiveRecommender:
                 "model_name": "DKT-LSTM",
             }
 
-        pred = predict_next_correctness(
-            history=history,
-            next_skill_id=skill_id,
-            model=self.dkt_model,
-            metadata=self.metadata,
-        )
-        raw_prob = float(pred["predicted_probability"])
+        if self.dkt_model is None or self.metadata is None:
+            return {
+                "cold_start": False,
+                "model_unavailable": True,
+                "raw_probability": None,
+                "calibrated_probability": None,
+                "effective_probability": None,
+                "is_calibrated": False,
+                "temperature": None,
+                "model_name": "DKT-LSTM",
+            }
+
+        try:
+            pred = predict_next_correctness(
+                history=history,
+                next_skill_id=skill_id,
+                model=self.dkt_model,
+                metadata=self.metadata,
+            )
+            raw_prob = float(pred["predicted_probability"])
+        except Exception:
+            logger.exception(
+                "DKT-LSTM inference failed for skill_id=%s; falling back to mastery-only recommendation.",
+                skill_id,
+            )
+            return {
+                "cold_start": False,
+                "model_unavailable": True,
+                "raw_probability": None,
+                "calibrated_probability": None,
+                "effective_probability": None,
+                "is_calibrated": False,
+                "temperature": None,
+                "model_name": "DKT-LSTM",
+            }
         if self.temperature is not None:
             logits = probs_to_logits(np.array([raw_prob]))
             cal_prob = float(apply_temperature_scaling(logits, self.temperature)[0])
@@ -372,6 +409,10 @@ class AdaptiveRecommender:
             explanation_parts.append(
                 f"DKT-LSTM ({cal_label}) predicts a {pred['effective_probability'] * 100:.1f}% "
                 f"chance of answering a {q.skill_name} question correctly."
+            )
+        elif pred.get("model_unavailable"):
+            explanation_parts.append(
+                "DKT-LSTM prediction is currently unavailable; recommendation is based on your mastery and practice history."
             )
         else:
             explanation_parts.append(

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from src.config import Settings
 from src.inference.predict import (
@@ -43,13 +46,20 @@ class EduAdaptServices:
         """Lazily initialize AdaptiveRecommender with the real saved DKT-LSTM model."""
         if self._recommender is None:
             if self._dkt_model is None or self._metadata is None:
-                self._dkt_model, self._metadata = load_dkt_artifacts()
+                try:
+                    self._dkt_model, self._metadata = load_dkt_artifacts()
+                except (FileNotFoundError, OSError, ValueError, RuntimeError):
+                    logger.exception(
+                        "Failed to load DKT-LSTM artifacts; continuing with mastery-only fallback."
+                    )
+                    self._dkt_model, self._metadata = None, None
             self._recommender = AdaptiveRecommender(
                 question_bank=self.question_bank,
                 store=self.store,
                 dkt_model=self._dkt_model,
                 metadata=self._metadata,
                 temperature_path=self._temperature_path,
+                allow_missing_model=True,
             )
         return self._recommender
 
@@ -109,15 +119,39 @@ class EduAdaptServices:
                 "message": "Complete at least one practice question to unlock DKT-LSTM predictions, uncertainty, and explanations.",
             }
 
-        res = predict_dkt_with_uncertainty_and_explanation(
-            history=history,
-            next_skill_id=str(target_skill_id),
-            model=rec.dkt_model,
-            metadata=rec.metadata,
-            temperature=rec.temperature if rec.temperature is not None else 1.0,
-            n_mc_passes=n_mc_passes,
-            include_explanation=True,
-            ig_steps=ig_steps,
-        )
+        if rec.dkt_model is None or rec.metadata is None:
+            return {
+                "cold_start": False,
+                "model_unavailable": True,
+                "target_skill_id": str(target_skill_id),
+                "target_skill_name": self.question_bank.get_skill_name(target_skill_id),
+                "message": "DKT-LSTM model artifact is currently unavailable; predictions, uncertainty, and explanations cannot be generated.",
+            }
+
+        try:
+            res = predict_dkt_with_uncertainty_and_explanation(
+                history=history,
+                next_skill_id=str(target_skill_id),
+                model=rec.dkt_model,
+                metadata=rec.metadata,
+                temperature=rec.temperature if rec.temperature is not None else 1.0,
+                n_mc_passes=n_mc_passes,
+                include_explanation=True,
+                ig_steps=ig_steps,
+            )
+        except Exception:
+            logger.exception(
+                "DKT-LSTM inference or Integrated Gradients failed for student=%s skill=%s.",
+                student_key,
+                target_skill_id,
+            )
+            return {
+                "cold_start": False,
+                "model_unavailable": True,
+                "target_skill_id": str(target_skill_id),
+                "target_skill_name": self.question_bank.get_skill_name(target_skill_id),
+                "message": "DKT-LSTM inference or explainability failed unexpectedly; no fabricated prediction is displayed.",
+            }
+        res["model_unavailable"] = False
         res["is_calibrated"] = rec.temperature is not None
         return res

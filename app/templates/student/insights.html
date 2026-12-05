@@ -26,6 +26,10 @@
 <div class="alert alert-info">
     <strong>Cold-Start State:</strong> {{ insights.message }}
 </div>
+{% elif insights.model_unavailable %}
+<div class="alert alert-warning">
+    <strong>DKT-LSTM Unavailable:</strong> {{ insights.message }}
+</div>
 {% else %}
 <div class="row g-3 mb-4">
     <div class="col-md-4">

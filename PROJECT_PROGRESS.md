@@ -1,8 +1,8 @@
 # EduAdapt-X — Project Progress Report
 
 ## Current Status
-- **Active Phase:** Phase 7 — Full-Stack Flask Application and Database (Completed)
-- **Next Phase:** Phase 8 — Integration, End-to-End Verification, and Final Polish
+- **Active Phase:** Phase 8 — End-to-End Integration, System Validation & QA (Completed — All 3 Verification Levels PASS)
+- **Next Phase:** Phase 9 — Final Documentation and GitHub Preparation
 
 ---
 
@@ -193,3 +193,15 @@
   5. Guarded `int(user_id)` in `load_user()` against malformed session IDs.
 - **`pytest tests/test_phase6.py tests/test_phase7_app.py -v`:** **17 passed, 0 failed** (11 Phase 6 + 6 Phase 7 tests including recommendation-history integrity, styled 400, permanent session, CSRF enforcement, defensive `load_user`, CLI commands, teacher search/aggregation, and incorrect/empty submissions).
 - **Full Project Suite (`pytest -v`):** **43 passed, 0 failed** across Phases 1–7.
+
+---
+
+## Phase 8: End-to-End Integration, System Validation & QA
+
+### 1. Validation Evidence & Fixes
+- **Branch:** `phase8-end-to-end-validation` (based on `phase7-fullstack-app` commit `e3f321b`).
+- **Critical Resilience & Logging Fix:** Added graceful degradation + diagnostic `logger.exception(...)` logging when `dkt_lstm.keras` is unavailable or inference/Integrated Gradients raises an exception (`src/recommender/engine.py`, `app/services.py`, `insights.html`, `student_detail.html`) so the app never crashes with 500, leaks tracebacks, or fabricates predictions.
+- **Level 1 (Automated):** `pytest -v` → **47 passed, 0 failed, 0 skipped** (including `tests/test_phase8_e2e.py` verifying Flask application/service reinitialization persistence against the same SQLite databases, missing-artifact and runtime inference/IG failure fallbacks, role-escalation protection, 3-model availability, and no forbidden research/test dataset filename references in live application and recommender source).
+- **Level 2 (Live Runtime HTTP):** Started live Flask server on `127.0.0.1:5055` and verified real HTTP `200` flow across `/`, `/register`, `/login`, `/student/dashboard`, `/practice/`, `/practice/submit`, `/student/insights`, and `/logout`.
+- **Level 3 (Manual Browser):** **PASS** — Verified student registration/login, dashboard & mastery, hidden-answer practice, correct/incorrect grading & updates, AI Insights, logout/login persistence, CLI teacher creation (`teacher1`), assignment of `ahmee` to `teacher1`, teacher dashboard/search/details, and access denial for unassigned student `ali`.
+- **Report:** `reports/phase8_end_to_end_validation.md`.
